@@ -1,0 +1,62 @@
+## Introduction
+
+`scheme-generator-go` is a DDL-driven Go code generator for PostgreSQL. It parses SQL migration files in order and emits type-safe models, mutators, query builders, hydrators, and relationship bindings for [`scheme-runtime-go`](https://github.com/uthereal/scheme-runtime-go).
+
+## Installation
+
+```bash
+go install github.com/uthereal/scheme-generator-go/cmd@latest
+```
+
+Requires Go 1.27 or later.
+
+## Usage
+
+```bash
+scheme-generator-go \
+  -dir ./migrations \
+  -package mydb \
+  -output ./internal/mydb
+```
+
+| Flag | Description |
+| --- | --- |
+| `-dir` | Directory containing SQL migration files (read in alphabetical order) |
+| `-package` | Go package name for generated files |
+| `-output` | Destination directory for generated files |
+
+## Features
+
+- **DDL-driven**: parses standard PostgreSQL `CREATE`, `ALTER`, `DROP`, and `RENAME` statements with no custom schema DSL.
+- **Migration replay**: replays numbered migrations in order to derive the final schema state.
+- **Relation detection**: infers `BelongsTo`, `HasOne`, `HasMany`, and `BelongsToMany` from foreign keys and pivot tables.
+- **Cross-schema & composite keys**: resolves foreign keys across PostgreSQL schemas and supports composite primary and foreign keys.
+- **Enum types**: generates typed Go enums from `CREATE TYPE ... AS ENUM`.
+- **Atomic writes**: stages generated output before replacing the target directory so broken DDL never leaves partial files.
+
+## Generated files
+
+| File | Contents |
+| --- | --- |
+| `models.go` | Model structs for each table |
+| `mutator.go` | Insert and update payload structs |
+| `schema.go` | Typed schema namespace and column references |
+| `table.go` | Table metadata and column definitions |
+| `hydrate.go` | Row scanner and hydration helpers |
+| `dehydrate.go` | Mutator-to-SQL value extractors |
+| `relations.go` | Runtime relationship bindings |
+| `query.go` | Query builder constructors |
+| `enums.go` | Go enum types and constants (when enums exist) |
+
+## Testing
+
+Unit tests run without Docker; integration tests in `example/` use `testcontainers-go` (Docker required):
+
+```bash
+go vet ./...
+go test -race ./...
+```
+
+## License
+
+`scheme-generator-go` is open-sourced software licensed under the [MIT license](LICENSE).
