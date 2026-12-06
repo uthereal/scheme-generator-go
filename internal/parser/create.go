@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	"github.com/pganalyze/pg_query_go/v6"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 // createSchema initializes and adds a new schema to PostgresAccumulator.
@@ -110,5 +111,66 @@ func (p *PostgresAccumulator) createEnum(
 		Values: enumVals,
 	}
 
+	return nil
+}
+
+// createIndex registers a unique constraint for non-partial CREATE UNIQUE INDEX
+// statements.
+func (p *PostgresAccumulator) createIndex(n *pg_query.Node_IndexStmt) error {
+	stmt := n.IndexStmt
+	if !stmt.Unique || stmt.WhereClause != nil {
+		return nil
+	}
+	if stmt.Relation == nil {
+		return errors.New("missing relation in create index")
+	}
+
+	schemaName := stmt.Relation.Schemaname
+	if schemaName == "" {
+		schemaName = defaultSchemaName
+	}
+
+	tbl, err := p.getTable(schemaName, stmt.Relation.Relname)
+	if err != nil {
+		return err
+	}
+
+	cols := make([]*ast.Column, 0, len(stmt.IndexParams))
+	for _, paramNode := range stmt.IndexParams {
+		if paramNode == nil {
+			return nil
+		}
+		elem, ok := paramNode.Node.(*pg_query.Node_IndexElem)
+		if !ok || elem.IndexElem == nil || elem.IndexElem.Name == "" {
+			return nil
+		}
+		col := findTableColumn(tbl, elem.IndexElem.Name)
+		if col == nil {
+			return nil
+		}
+		cols = append(cols, col)
+	}
+	if len(cols) == 0 {
+		return nil
+	}
+
+	idxName := stmt.Idxname
+	if idxName == "" {
+		idxName = defaultConstraintName(tbl.Name, ast.ColumnNames(cols), "idx")
+	}
+
+	for _, existing := range tbl.UniqueConstraints {
+		if existing.Name == idxName {
+			return nil
+		}
+	}
+
+	tbl.UniqueConstraints = append(
+		tbl.UniqueConstraints,
+		&ast.UniqueConstraint{
+			Name:    idxName,
+			Columns: cols,
+		},
+	)
 	return nil
 }

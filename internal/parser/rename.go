@@ -192,3 +192,37 @@ func (p *PostgresAccumulator) renameType(
 
 	return nil
 }
+
+// renameIndex renames a matching unique constraint index within its schema.
+func (p *PostgresAccumulator) renameIndex(
+	stmt *pg_query.Node_RenameStmt,
+) error {
+	if stmt.RenameStmt.Relation == nil {
+		return nil
+	}
+
+	scName := defaultSchemaName
+	if stmt.RenameStmt.Relation.Schemaname != "" {
+		scName = stmt.RenameStmt.Relation.Schemaname
+	}
+
+	schema, exists := p.mapSchemaNameToSchema[scName]
+	if !exists {
+		if stmt.RenameStmt.MissingOk {
+			return nil
+		}
+		return fmt.Errorf("schema '%s' does not exist", scName)
+	}
+
+	oldName := stmt.RenameStmt.Relation.Relname
+	newName := stmt.RenameStmt.Newname
+	for _, tbl := range schema.Tables {
+		for _, uc := range tbl.UniqueConstraints {
+			if uc.Name == oldName {
+				uc.Name = newName
+			}
+		}
+	}
+
+	return nil
+}

@@ -7,7 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	internalfs "github.com/uthereal/scheme-generator-go/internal/fs"
+
+	internalfs "github.com/uthereal/scheme-generator-psql-go/internal/fs"
 )
 
 func TestCopyFile(t *testing.T) {

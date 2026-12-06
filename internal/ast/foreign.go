@@ -3,6 +3,7 @@ package ast
 // ForeignKey represents an intermediate foreign key state.
 // It now references columns directly.
 type ForeignKey struct {
+	Name       string
 	FkColumns  []*Column
 	RefTable   *Table
 	RefSchema  *Schema

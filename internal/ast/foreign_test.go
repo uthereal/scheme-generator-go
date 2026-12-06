@@ -4,7 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 func TestForeignKey_FkColumnNames(t *testing.T) {

@@ -8,24 +8,25 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/uthereal/scheme-generator-go/example/generated"
-	"github.com/uthereal/scheme-generator-go/internal/generator"
-	"github.com/uthereal/scheme-runtime-go/pkg/contract"
+	"github.com/uthereal/scheme-runtime-psql-go/pkg/contract"
+
+	"github.com/uthereal/scheme-generator-psql-go/example/generated"
+	"github.com/uthereal/scheme-generator-psql-go/pkg/generator"
 )
 
-// Test_Integration_DynamicGeneration verifies dynamic generation from DDL.
 func Test_Integration_DynamicGeneration(
 	t *testing.T,
 ) {
 	err := generator.Run(
 		os.DirFS("./migrations"),
-		"generated",
-		"./generated",
+		generator.Options{
+			PackageName: "generated",
+			OutputDir:   "./generated",
+		},
 	)
 	require.NoError(t, err, "Dynamic code generation failed")
 }
 
-// Test_Integration_RealPostgres_KitchenSink executes full integration checks.
 func Test_Integration_RealPostgres_KitchenSink(
 	t *testing.T,
 ) {

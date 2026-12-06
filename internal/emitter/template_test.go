@@ -7,7 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 func TestEmitter_RenderTemplate(t *testing.T) {
@@ -88,6 +89,7 @@ func TestEmitter_RenderTemplate(t *testing.T) {
 		assert.Contains(t, src, "int32")
 		assert.Contains(t, src, "Name")
 		assert.Contains(t, src, "string")
+		assert.NotContains(t, src, "`")
 	})
 
 	t.Run("render template with invalid template file fails", func(t *testing.T) {

@@ -51,7 +51,7 @@ jobs:
             if [ "$GOOS" = "windows" ]; then
               ext=".exe"
             fi
-            out="dist/scheme-generator-go-${GOOS}-${GOARCH}${ext}"
+            out="dist/scheme-generator-psql-go-${GOOS}-${GOARCH}${ext}"
             echo "Building ${out}..."
             GOOS="$GOOS" GOARCH="$GOARCH" go build \
               -trimpath \
@@ -60,7 +60,7 @@ jobs:
               ./cmd
           done
           cp LICENSE dist/
-          (cd dist && sha256sum scheme-generator-go-* > checksums.txt)
+          (cd dist && sha256sum scheme-generator-psql-go-* > checksums.txt)
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

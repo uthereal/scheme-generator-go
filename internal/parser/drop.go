@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/pganalyze/pg_query_go/v6"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 // dropSchema removes a schema from PostgresAccumulator.
@@ -157,4 +159,52 @@ func (p *PostgresAccumulator) dropConstraint(
 	return errors.New(
 		"drop constraint is not supported as a top-level statement",
 	)
+}
+
+// dropIndex removes a matching unique constraint by index name from any table
+// in the target schema, acting as a no-op for non-unique indexes.
+func (p *PostgresAccumulator) dropIndex(stmt *pg_query.Node_DropStmt) error {
+	for _, objNode := range stmt.DropStmt.Objects {
+		if objNode == nil {
+			continue
+		}
+
+		names := pgQueryObjectToStrings(objNode)
+		scName := defaultSchemaName
+		idxName := ""
+
+		switch true {
+		case len(names) == 1:
+			idxName = names[0]
+		case len(names) > 1:
+			scName = names[0]
+			idxName = names[1]
+		}
+		if idxName == "" {
+			continue
+		}
+
+		schema, exists := p.mapSchemaNameToSchema[scName]
+		if !exists {
+			if stmt.DropStmt.MissingOk {
+				continue
+			}
+			return fmt.Errorf("schema '%s' does not exist", scName)
+		}
+
+		for _, tbl := range schema.Tables {
+			filtered := make(
+				[]*ast.UniqueConstraint, 0, len(tbl.UniqueConstraints),
+			)
+			for _, uc := range tbl.UniqueConstraints {
+				if uc.Name == idxName {
+					continue
+				}
+				filtered = append(filtered, uc)
+			}
+			tbl.UniqueConstraints = filtered
+		}
+	}
+
+	return nil
 }

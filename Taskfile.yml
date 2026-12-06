@@ -12,6 +12,8 @@ tasks:
     method: checksum
     sources:
       - "**/*.go"
+      - "**/*.go.tmpl"
+      - "**/*.sql"
       - go.mod
       - go.sum
       - "{{.GO_BIN}}"
@@ -23,6 +25,8 @@ tasks:
     method: checksum
     sources:
       - "**/*.go"
+      - "**/*.go.tmpl"
+      - "**/*.sql"
       - go.mod
       - go.sum
       - "{{.GO_BIN}}"

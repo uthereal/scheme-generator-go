@@ -6,8 +6,9 @@ import (
 	"strings"
 
 	"github.com/ettle/strcase"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
-	"github.com/uthereal/scheme-generator-go/internal/inflection"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
+	"github.com/uthereal/scheme-generator-psql-go/internal/inflection"
 )
 
 // deriveBelongsToFieldName extracts a clean PascalCase field name from the

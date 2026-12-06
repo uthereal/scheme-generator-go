@@ -8,7 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	internalfs "github.com/uthereal/scheme-generator-go/internal/fs"
+
+	internalfs "github.com/uthereal/scheme-generator-psql-go/internal/fs"
 )
 
 // errFS is a mock fs.FS implementation that triggers errors during Open.

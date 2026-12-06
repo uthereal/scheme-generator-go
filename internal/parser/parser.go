@@ -7,8 +7,9 @@ import (
 	"slices"
 
 	"github.com/pganalyze/pg_query_go/v6"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
 	wasilibs "github.com/wasilibs/go-pgquery"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 // PostgresAccumulator holds the parsed intermediate state for all schemas.
@@ -242,6 +243,9 @@ func (p *PostgresAccumulator) processStatement(
 	case *pg_query.Node_CreateEnumStmt:
 		err = p.createEnum(n)
 
+	case *pg_query.Node_IndexStmt:
+		err = p.createIndex(n)
+
 	case *pg_query.Node_RenameStmt:
 		switch n.RenameStmt.RenameType {
 		case pg_query.ObjectType_OBJECT_SCHEMA:
@@ -252,6 +256,8 @@ func (p *PostgresAccumulator) processStatement(
 			err = p.renameColumn(n)
 		case pg_query.ObjectType_OBJECT_TYPE:
 			err = p.renameType(n)
+		case pg_query.ObjectType_OBJECT_INDEX:
+			err = p.renameIndex(n)
 		}
 
 	case *pg_query.Node_DropStmt:
@@ -268,6 +274,8 @@ func (p *PostgresAccumulator) processStatement(
 			err = p.dropColumn(n)
 		case pg_query.ObjectType_OBJECT_TABCONSTRAINT:
 			err = p.dropConstraint(n)
+		case pg_query.ObjectType_OBJECT_INDEX:
+			err = p.dropIndex(n)
 		}
 
 	case *pg_query.Node_AlterTableStmt:

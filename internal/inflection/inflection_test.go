@@ -4,7 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/uthereal/scheme-generator-go/internal/inflection"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/inflection"
 )
 
 func TestSingular(t *testing.T) {

@@ -5,8 +5,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
-	"github.com/uthereal/scheme-generator-go/internal/parser"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
+	"github.com/uthereal/scheme-generator-psql-go/internal/parser"
 )
 
 func TestParseDDL_Basic(
@@ -840,4 +841,228 @@ func TestParseDDL_EnumResolution(
 		"column.ArrayColumn[NexusFranchiseInquiry, FranchiseInquiryStatus]",
 		colAll.ToQueryColumnType("NexusFranchiseInquiry"),
 	)
+}
+
+func TestParseDDL_LaravelDDL(t *testing.T) {
+	tests := []struct {
+		name   string
+		ddl    string
+		verify func(t *testing.T, state *parser.PostgresAccumulator)
+	}{
+		{
+			name: "unique index and unique using index deduplicate cleanly",
+			ddl: `
+			CREATE TABLE users (
+				id BIGSERIAL NOT NULL PRIMARY KEY
+			);
+			CREATE TABLE profiles (
+				id BIGSERIAL NOT NULL PRIMARY KEY,
+				user_id BIGINT NOT NULL
+			);
+			CREATE UNIQUE INDEX "profiles_user_id_unique"
+				ON "profiles" USING btree ("user_id");
+			ALTER TABLE "profiles"
+				ADD CONSTRAINT "profiles_user_id_unique"
+				UNIQUE USING INDEX "profiles_user_id_unique";
+			ALTER TABLE "profiles"
+				ADD CONSTRAINT "profiles_user_id_foreign"
+				FOREIGN KEY ("user_id") REFERENCES "users" ("id")
+				ON DELETE CASCADE;
+			`,
+			verify: func(t *testing.T, state *parser.PostgresAccumulator) {
+				t.Helper()
+				users := state.Schemas[0].Tables["users"]
+				profiles := state.Schemas[0].Tables["profiles"]
+				require.NotNil(t, users)
+				require.NotNil(t, profiles)
+
+				require.Len(t, profiles.UniqueConstraints, 1)
+				assert.Equal(
+					t, "profiles_user_id_unique",
+					profiles.UniqueConstraints[0].Name,
+				)
+				assert.Equal(
+					t, []string{"user_id"},
+					profiles.UniqueConstraints[0].ColumnNames(),
+				)
+				require.Len(t, users.HasOne, 1)
+				assert.Empty(t, users.HasMany)
+			},
+		},
+		{
+			name: "partial unique index does not create HasOne constraint",
+			ddl: `
+			CREATE TABLE users (id BIGSERIAL PRIMARY KEY);
+			CREATE TABLE profiles (
+				id BIGSERIAL PRIMARY KEY,
+				user_id BIGINT NOT NULL REFERENCES users(id),
+				deleted_at TIMESTAMP
+			);
+			CREATE UNIQUE INDEX profiles_active_uid_uq
+				ON profiles (user_id) WHERE deleted_at IS NULL;
+			`,
+			verify: func(t *testing.T, state *parser.PostgresAccumulator) {
+				t.Helper()
+				users := state.Schemas[0].Tables["users"]
+				profiles := state.Schemas[0].Tables["profiles"]
+				assert.Empty(t, profiles.UniqueConstraints)
+				assert.Empty(t, users.HasOne)
+				assert.Len(t, users.HasMany, 1)
+			},
+		},
+		{
+			name: "drop primary, unique, foreign, check, and plain index",
+			ddl: `
+			CREATE TABLE users (
+				id BIGSERIAL PRIMARY KEY,
+				email VARCHAR(255) NOT NULL
+			);
+			ALTER TABLE "users"
+				ADD CONSTRAINT "users_email_unique" UNIQUE ("email");
+			CREATE TABLE posts (
+				id BIGSERIAL PRIMARY KEY,
+				user_id BIGINT NOT NULL,
+				price INTEGER NOT NULL,
+				CONSTRAINT "posts_price_check" CHECK (price >= 0)
+			);
+			ALTER TABLE "posts"
+				ADD CONSTRAINT "posts_user_id_foreign"
+				FOREIGN KEY ("user_id") REFERENCES "users" ("id");
+			CREATE INDEX "posts_user_id_index" ON "posts" ("user_id");
+			ALTER TABLE "posts" DROP CONSTRAINT "posts_pkey";
+			ALTER TABLE "posts" DROP CONSTRAINT "posts_user_id_foreign";
+			ALTER TABLE "posts" DROP CONSTRAINT "posts_price_check";
+			ALTER TABLE "posts" DROP CONSTRAINT IF EXISTS "missing_chk";
+			ALTER TABLE "users" DROP CONSTRAINT "users_email_unique";
+			DROP INDEX "posts_user_id_index";
+			`,
+			verify: func(t *testing.T, state *parser.PostgresAccumulator) {
+				t.Helper()
+				users := state.Schemas[0].Tables["users"]
+				posts := state.Schemas[0].Tables["posts"]
+				assert.Empty(t, users.UniqueConstraints)
+				assert.Empty(t, posts.PrimaryKey)
+				assert.Empty(t, posts.PrimaryKeyName)
+				assert.Empty(t, posts.ForeignKeys)
+			},
+		},
+		{
+			name: "drop unique index via DROP INDEX and RENAME INDEX",
+			ddl: `
+			CREATE TABLE users (
+				id BIGSERIAL PRIMARY KEY,
+				email VARCHAR(255) NOT NULL
+			);
+			CREATE UNIQUE INDEX "users_email_unique"
+				ON "users" ("email");
+			ALTER INDEX "users_email_unique"
+				RENAME TO "users_mail_unique";
+			DROP INDEX "users_mail_unique";
+			`,
+			verify: func(t *testing.T, state *parser.PostgresAccumulator) {
+				t.Helper()
+				users := state.Schemas[0].Tables["users"]
+				assert.Empty(t, users.UniqueConstraints)
+			},
+		},
+		{
+			name: "drop column cascades across PK, FKs, and unique constraints",
+			ddl: `
+			CREATE TABLE users (id BIGSERIAL PRIMARY KEY);
+			CREATE TABLE items (
+				id BIGSERIAL NOT NULL,
+				user_id BIGINT NOT NULL REFERENCES users(id),
+				code VARCHAR(50) NOT NULL,
+				PRIMARY KEY (id),
+				UNIQUE (code)
+			);
+			ALTER TABLE "items"
+				DROP COLUMN "id",
+				DROP COLUMN "user_id",
+				DROP COLUMN "code";
+			`,
+			verify: func(t *testing.T, state *parser.PostgresAccumulator) {
+				t.Helper()
+				items := state.Schemas[0].Tables["items"]
+				assert.Empty(t, items.Columns)
+				assert.Empty(t, items.PrimaryKey)
+				assert.Empty(t, items.PrimaryKeyName)
+				assert.Empty(t, items.ForeignKeys)
+				assert.Empty(t, items.UniqueConstraints)
+			},
+		},
+		{
+			name: "alter column type updates IsArray and resets CustomEnum",
+			ddl: `
+			CREATE TYPE item_status AS ENUM ('draft', 'live');
+			CREATE TABLE items (
+				id BIGSERIAL PRIMARY KEY,
+				status item_status NOT NULL,
+				tags TEXT[] NOT NULL,
+				labels TEXT NOT NULL
+			);
+			ALTER TABLE "items"
+				ALTER COLUMN "status" TYPE VARCHAR(255),
+				DROP CONSTRAINT IF EXISTS "items_status_check",
+				ALTER COLUMN "status" SET NOT NULL;
+			ALTER TABLE "items" ALTER COLUMN "tags" TYPE TEXT;
+			ALTER TABLE "items" ALTER COLUMN "labels" TYPE TEXT[];
+			`,
+			verify: func(t *testing.T, state *parser.PostgresAccumulator) {
+				t.Helper()
+				items := state.Schemas[0].Tables["items"]
+				require.Len(t, items.Columns, 4)
+
+				statusCol := items.Columns[1]
+				assert.Equal(t, "varchar", statusCol.Type)
+				assert.Equal(t, ast.CustomNone, statusCol.CustomType)
+				assert.Equal(t, "string", statusCol.ToModelType())
+
+				tagsCol := items.Columns[2]
+				assert.Equal(t, "text", tagsCol.Type)
+				assert.False(t, tagsCol.IsArray)
+				assert.Equal(t, "string", tagsCol.ToModelType())
+
+				labelsCol := items.Columns[3]
+				assert.Equal(t, "text", labelsCol.Type)
+				assert.True(t, labelsCol.IsArray)
+				assert.Equal(t, "[]string", labelsCol.ToModelType())
+			},
+		},
+	}
+
+	errTests := []struct {
+		name        string
+		ddl         string
+		errContains string
+	}{
+		{
+			name:        "create unique index on missing table returns error",
+			ddl:         `CREATE UNIQUE INDEX idx_missing ON missing (email);`,
+			errContains: "table 'public.missing' does not exist",
+		},
+		{
+			name:        "drop index in missing schema returns error",
+			ddl:         `DROP INDEX missing_schema.idx_one;`,
+			errContains: "schema 'missing_schema' does not exist",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := parser.NewPostgresAccumulator()
+			err := state.ParseDDL(tt.ddl)
+			require.NoError(t, err)
+			tt.verify(t, state)
+		})
+	}
+
+	for _, tt := range errTests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := parser.NewPostgresAccumulator()
+			err := state.ParseDDL(tt.ddl)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tt.errContains)
+		})
+	}
 }

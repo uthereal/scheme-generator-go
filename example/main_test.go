@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uthereal/scheme-runtime-go/pkg/testutil"
+	"github.com/uthereal/scheme-runtime-psql-go/pkg/testutil"
 )
 
 // pgContainer maintains the shared PostgreSQL container for integration tests.

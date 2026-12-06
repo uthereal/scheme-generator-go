@@ -1,22 +1,33 @@
 ## Introduction
 
-`scheme-generator-go` is a DDL-driven Go code generator for PostgreSQL. It parses SQL migration files in order and emits type-safe models, mutators, query builders, hydrators, and relationship bindings for [`scheme-runtime-go`](https://github.com/uthereal/scheme-runtime-go).
+`scheme-generator-psql-go` is a DDL-driven Go code generator for PostgreSQL. It parses SQL migration files in order and emits type-safe models, mutators, query builders, hydrators, and relationship bindings for [`scheme-runtime-psql-go`](https://github.com/uthereal/scheme-runtime-psql-go).
 
 ## Installation
 
 ```bash
-go install github.com/uthereal/scheme-generator-go/cmd@latest
+go install github.com/uthereal/scheme-generator-psql-go/cmd@latest
 ```
 
 Requires Go 1.27 or later.
 
 ## Usage
 
+### CLI
+
 ```bash
-scheme-generator-go \
+scheme-generator-psql-go \
   -dir ./migrations \
   -package mydb \
   -output ./internal/mydb
+```
+
+### Library (`pkg/generator`)
+
+```go
+err := generator.Run(os.DirFS("./migrations"), generator.Options{
+	PackageName: "mydb",
+	OutputDir:   "./internal/mydb",
+})
 ```
 
 | Flag | Description |
@@ -59,4 +70,4 @@ go test -race ./...
 
 ## License
 
-`scheme-generator-go` is open-sourced software licensed under the [MIT license](LICENSE).
+`scheme-generator-psql-go` is open-sourced software licensed under the [MIT license](LICENSE).

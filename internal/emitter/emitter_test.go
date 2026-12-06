@@ -7,7 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/uthereal/scheme-generator-go/internal/ast"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 func TestNewEmitter(t *testing.T) {

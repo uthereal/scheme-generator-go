@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/uthereal/scheme-generator-go/internal/ast"
+	"github.com/uthereal/scheme-generator-psql-go/internal/ast"
 )
 
 // Emitter generates Go files from the intermediate database state.

@@ -1,8 +1,8 @@
 # Rule: Scheme Generator Go - Architecture & System Design
 
-The Scheme Go schema generator (`scheme-generator-go`) parses PostgreSQL DDL migrations,
+The Scheme Go schema generator (`scheme-generator-psql-go`) parses PostgreSQL DDL migrations,
 simulates schema evolution, resolves relational dependencies, and emits type-safe Go
-code targeting PostgreSQL backed by `scheme-runtime-go`.
+code targeting PostgreSQL backed by `scheme-runtime-psql-go`.
 
 ---
 
@@ -74,12 +74,12 @@ Compiles the AST into strongly-typed Go source code using embedded templates:
 - Formats emitted Go source code with `go/format` (`format.Source`).
 - Strictly enforces the **80-character line width** constraint across all generated Go files
   (verified by `generator_test.go`).
-- Emitted code imports `github.com/uthereal/scheme-runtime-go` runtime contracts
+- Emitted code imports `github.com/uthereal/scheme-runtime-psql-go` runtime contracts
   (`contract`, `orm`, `column`, `relation`, `grammar`).
 
 #### Embedded Templates (`internal/emitter/template/`)
 
-- **`models.go.tmpl`**: Model structs with field tags, types, and column accessors.
+- **`model.go.tmpl`**: Tag-free model structs, field types, and relation pointers/slices.
 - **`query.go.tmpl`**: Type-safe query builder methods and query execution helpers.
 - **`mutator.go.tmpl`**: Insert, update, and upsert mutator structs.
 - **`table.go.tmpl`**: Table descriptors, metadata, and strongly-typed column wrappers.
@@ -89,7 +89,7 @@ Compiles the AST into strongly-typed Go source code using embedded templates:
 - **`dehydrate.go.tmpl`**: Dehydration functions mapping model/mutator structs to column values.
 - **`enum.go.tmpl`**: Go constants and types for PostgreSQL enums.
 
-### 4. `internal/generator/` (Orchestrator)
+### 4. `pkg/generator/` (Public Orchestrator)
 
 Top-level coordinator wiring together parser, emitter, and filesystem:
 
@@ -130,7 +130,7 @@ Top-level coordinator wiring together parser, emitter, and filesystem:
 | Dependency | Purpose |
 | --- | --- |
 | `github.com/wasilibs/go-pgquery` | WASM-based PostgreSQL parser extracting native DDL ASTs |
-| `github.com/uthereal/scheme-runtime-go` | Runtime ORM library backing generated models and queries |
+| `github.com/uthereal/scheme-runtime-psql-go` | Runtime ORM library backing generated models and queries |
 | `github.com/ettle/strcase` | Case transformations (PascalCase, camelCase, snake_case) |
 | `github.com/jinzhu/inflection` | Word pluralization and singularization |
 | `github.com/jackc/pgx/v5` | PostgreSQL driver and identifier sanitization |
@@ -154,7 +154,7 @@ Top-level coordinator wiring together parser, emitter, and filesystem:
 
 - **80-Character Line Limit**: Generated code MUST strictly respect the 80-character line
   limit (excluding long raw string literal lines like SQL statements).
-- **Runtime Contract Alignment**: Generated code MUST cleanly target `scheme-runtime-go`
+- **Runtime Contract Alignment**: Generated code MUST cleanly target `scheme-runtime-psql-go`
   contracts without circular dependencies.
 
 ### Agent Operations

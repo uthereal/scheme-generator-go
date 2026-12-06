@@ -1,16 +1,9 @@
-# Environments and secrets
-.env
-.env.*
-!.env.example
-
-# IDEs and editors
+# IDE
 .idea/
 .vscode/
 
-# OS files
+# OS
 .DS_Store
 
-# Test & coverage
-coverage.txt
-coverage.html
-*.coverprofile
+# Taskfile cache
+.task/

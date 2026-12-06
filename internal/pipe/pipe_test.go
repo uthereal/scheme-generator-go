@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/uthereal/scheme-generator-go/internal/pipe"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/pipe"
 )
 
 // TestPipe_Do verifies that the Do method correctly chains multi-parameter

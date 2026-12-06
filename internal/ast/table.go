@@ -4,14 +4,16 @@ import (
 	"strings"
 
 	"github.com/ettle/strcase"
-	"github.com/uthereal/scheme-generator-go/internal/inflection"
-	"github.com/uthereal/scheme-generator-go/internal/pipe"
+
+	"github.com/uthereal/scheme-generator-psql-go/internal/inflection"
+	"github.com/uthereal/scheme-generator-psql-go/internal/pipe"
 )
 
 // Table represents intermediate table metadata.
 type Table struct {
 	Name              string
 	Schema            *Schema
+	PrimaryKeyName    string
 	Columns           []*Column
 	PrimaryKey        []*Column
 	ForeignKeys       []*ForeignKey
